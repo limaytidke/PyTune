@@ -7,12 +7,13 @@
     width: 3fr;
 }
 
-.search_box, .cover_art, .progress_bar {
+.search_box, .cover_art, #functions{
     border: solid white;
 }
 
-.search_box, .progress_bar {
+.search_box, #functions {
     height: auto;
+    width: 100%;
 }
 
 .cover_art {
@@ -29,3 +30,17 @@
     border: solid white;
 }
 
+.progress_bar {
+    width: 85%
+}
+
+Label {
+    margin-right: 1;
+    margin-left: 1;
+}
+
+Bar {
+    width: 1fr;
+    margin-right: 1;
+    margin-left: 1;
+}

@@ -1,32 +1,91 @@
 from textual import work
 from textual.app import App
-from textual.widgets import Input, OptionList, Static, Label
 from textual.containers import Horizontal, Vertical, VerticalScroll
-from core.resolver import search_song
-from core.player import Player
+from textual.widgets import Input, OptionList, Static, ProgressBar, Label
+from textual.binding import Binding
 
+from core.player import Player
+from core.resolver import search_the_song
 
 class PyTune(App):
     CSS_PATH = "styles.tcss"
 
+    BINDINGS = [
+        Binding("space", "toggle_player", "Pause", priority=True),
+        Binding("left", "rewind_5_seconds", "Rewind 5s", priority=False),
+        Binding("right", "forward_5_seconds", "Forward 5s", priority=False),
+        Binding("up", "increase_volume", "Increases Volume by 1", priority=False),
+        Binding("down", "decrease_volume", "Decreases Volume by 1", priority=False),
+        Binding("q", "quit", "Quit")
+    ]
+
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
-        self.current_results = []
+        self.current_results: list[dict] = []
+        self.current_song_duration: float = 0
+        self.current_progress = 0
         self.player = Player()
+        self.song_is_paused = False
 
     def compose(self):
         with Horizontal(id="main_box"):
             with Vertical(id="actions"):
                 yield Input(placeholder="Search here", classes="search_box")
                 yield Static("middle left", classes="cover_art")
-                yield Static("lower left", classes="progress_bar")
+                with Horizontal(id="functions"):
+                    yield ProgressBar(total=self.current_song_duration or None, show_eta=False,classes="progress_bar")
+                    yield Label(f"◁ -5   {'▐▐' if not self.song_is_paused else '▶︎'}  +5 ▷",classes="volume")
 
             with VerticalScroll():
                 yield OptionList("None", classes="playlist", id="song_options")
 
-    def on_input_submitted(self, event: Input.Submitted):
-        song_to_search: str = event.value.strip()
-        if song_to_search == "":
+    def on_mount(self) -> None:
+        self.set_interval(0.5, self._sync_progress)
+
+    def start_track(self) -> None:
+        self.song_is_paused = False
+        self.current_progress = 0
+        bar = self.query_one(ProgressBar)
+        bar.update(total=self.current_song_duration or None, progress=0)
+
+    def _sync_progress(self) -> None:
+        if self.current_song_duration > 0 and not self.song_is_paused:
+            bar = self.query_one(ProgressBar)
+            bar.update(progress=min(self.player.time_pos, self.current_song_duration))
+
+    def _is_focused(self) -> bool:
+        return isinstance(self.focused,ProgressBar)
+
+    def action_toggle_player(self) -> None:
+        if self._is_focused():
+            return
+        self.song_is_paused = self.player.toggle_player()
+
+    def action_rewind_5_seconds(self) -> None:
+        if self._is_focused():
+            return
+        self.player.seek(-5)
+        self._sync_progress()
+
+    def action_forward_5_seconds(self) -> None:
+        if self._is_focused():
+            return
+        self.player.seek(5)
+        self._sync_progress()
+
+    def action_increase_volume(self) -> None:
+        if self._is_focused():
+            return
+        self.player.volume(1)
+    
+    def action_decrease_volume(self) -> None:
+        if self._is_focused():
+            return
+        self.player.volume(-1)
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        song_to_search = event.value.strip()
+        if not song_to_search:
             return
         option = self.query_one("#song_options", OptionList)
         option.clear_options()
@@ -38,31 +97,34 @@ class PyTune(App):
         if 0 <= event.option_index < len(self.current_results):
             song = self.current_results[event.option_index]
             video_id = song.get("videoId")
-            self.play_the_song(video_id)
+            self.current_song_duration = float(song.get("duration_seconds") or 0)
+            if video_id:
+                self.play_the_song(video_id)
 
     @work(thread=True, exclusive=True)
     def play_the_song(self, video_id: str) -> None:
         self.call_from_thread(self._set_status, "Loading stream...")
         self.player.play_song(video_id)
-        self.call_from_thread(self._set_status, "Playing")
+        self.call_from_thread(self.start_track)
 
     def _set_status(self, text: str) -> None:
         art = self.query_one(".cover_art", Static)
         art.update(text)
 
     @work(thread=True, exclusive=True)
-    def search_the_song(self, song_to_search: str):
-        songs = search_song(song_to_search)
+    def search_the_song(self, song_to_search: str) -> None:
+        songs = search_the_song(song_to_search)
         self.call_from_thread(self.show_search_results, songs)
 
-    def show_search_results(self, songs):
+    def show_search_results(self, songs: list[dict]) -> None:
         self.current_results = songs
         options = self.query_one("#song_options", OptionList)
         options.clear_options()
         for song in songs:
-            options.add_option(
-                f"Title: {song.get('title')} |artists: {song.get('artists')[0].get('name')}"
-            )
+            title = song.get("title") or "Unknown Title"
+            artists = song.get("artists") or [{"name": "Unknown"}]
+            artist_name = artists[0].get("name") or "Unknown"
+            options.add_option(f"Title: {title} | artists: {artist_name}")
 
 
 if __name__ == "__main__":
