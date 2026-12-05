@@ -1,0 +1,31 @@
+#main_box {
+    background: black;
+}
+
+#actions {
+    height: 1fr;
+    width: 3fr;
+}
+
+.search_box, .cover_art, .progress_bar {
+    border: solid white;
+}
+
+.search_box, .progress_bar {
+    height: auto;
+}
+
+.cover_art {
+    height: 1fr;
+}
+
+.search_box {
+    background: transparent;
+}
+
+.playlist {
+    height: 1fr;
+    width: 1fr;
+    border: solid white;
+}
+
