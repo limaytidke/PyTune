@@ -7,11 +7,11 @@
     width: 3fr;
 }
 
-.search_box, .cover_art, #functions{
+.search_box, .cover_art, #functions, .keybinds{
     border: solid white;
 }
 
-.search_box, #functions {
+.search_box, #functions, .keybinds{
     height: auto;
     width: 100%;
 }
@@ -35,7 +35,6 @@
 }
 
 Label {
-    margin-right: 1;
     margin-left: 1;
 }
 

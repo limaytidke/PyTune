@@ -34,10 +34,12 @@ class PyTune(App):
                 yield Static("middle left", classes="cover_art")
                 with Horizontal(id="functions"):
                     yield ProgressBar(total=self.current_song_duration or None, show_eta=False,classes="progress_bar")
-                    yield Label(f"◁ -5   {'▐▐' if not self.song_is_paused else '▶︎'}  +5 ▷",classes="volume")
+                    yield Label(f"◁ -5  {'▐▐' if not self.song_is_paused else '▶︎'}  +5 ▷",classes="volume")
 
-            with VerticalScroll():
-                yield OptionList("None", classes="playlist", id="song_options")
+            with Vertical():
+                with VerticalScroll():
+                    yield OptionList("None", classes="playlist", id="song_options")
+                yield Label(f"space -> pause\nleft,right(when progress is focused) -> seek +5,-5\nCtrl + q -> quit",classes="keybinds")
 
     def on_mount(self) -> None:
         self.set_interval(0.5, self._sync_progress)
