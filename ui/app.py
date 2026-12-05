@@ -11,7 +11,7 @@ class PyTune(App):
     CSS_PATH = "styles.tcss"
 
     BINDINGS = [
-        Binding("space", "toggle_player", "Pause", priority=True),
+        Binding("space", "toggle_player", "Pause", priority=False),
         Binding("left", "rewind_5_seconds", "Rewind 5s", priority=False),
         Binding("right", "forward_5_seconds", "Forward 5s", priority=False),
         Binding("up", "increase_volume", "Increases Volume by 1", priority=False),
@@ -34,7 +34,7 @@ class PyTune(App):
                 yield Static("middle left", classes="cover_art")
                 with Horizontal(id="functions"):
                     yield ProgressBar(total=self.current_song_duration or None, show_eta=False,classes="progress_bar")
-                    yield Label(f"◁ -5  {'▐▐' if not self.song_is_paused else '▶︎'}  +5 ▷",classes="volume")
+                    yield Label(f"Nothing is playing",classes="playback_status")
 
             with Vertical():
                 with VerticalScroll():
@@ -49,6 +49,7 @@ class PyTune(App):
         self.current_progress = 0
         bar = self.query_one(ProgressBar)
         bar.update(total=self.current_song_duration or None, progress=0)
+        self._refresh_transport_label()
 
     def _sync_progress(self) -> None:
         if self.current_song_duration > 0 and not self.song_is_paused:
@@ -62,6 +63,11 @@ class PyTune(App):
         if self._is_focused():
             return
         self.song_is_paused = self.player.toggle_player()
+        self._refresh_transport_label()
+
+    def _refresh_transport_label(self) -> None:
+        icon = "▶︎" if self.song_is_paused else "▐▐"
+        self.query_one(".playback_status", Label).update(f"◁ -5  {icon}  +5 ▷")
 
     def action_rewind_5_seconds(self) -> None:
         if self._is_focused():

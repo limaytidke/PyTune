@@ -6,10 +6,10 @@ class Player:
     def __init__(self) -> None:
         locale.setlocale(locale.LC_NUMERIC, "C")
         self.mpv = MPV(ytdl=True, video=False, ytdl_format="bestaudio/best")
+        self.mpv.volume = 50
 
     def play_song(self, video_id: str) -> None:
         url = f"https://youtu.be/{video_id}"
-        self.mpv.volume = 50
         self.mpv.pause = False
         self.mpv.play(url)
 
