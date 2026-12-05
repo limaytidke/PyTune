@@ -1,3 +1,4 @@
 textual
+ytmusicapi
 yt-dlp
 mpv
