@@ -7,7 +7,7 @@
     width: 3fr;
 }
 
-.search_box, .cover_art, #functions, .keybinds{
+.search_box, #current_song, #preview_song, #song_details, #functions, .keybinds{
     border: solid white;
 }
 
@@ -16,8 +16,15 @@
     width: 100%;
 }
 
-.cover_art {
+.current_song_cover_art {
+    width: 100%;
     height: 1fr;
+}
+
+.current_song_metadata {
+    width: 100%;
+    height: 1fr;
+    text-style: bold;
 }
 
 .search_box {

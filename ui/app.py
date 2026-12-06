@@ -22,16 +22,23 @@ class PyTune(App):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.current_results: list[dict] = []
-        self.current_song_duration: float = 0
-        self.current_progress = 0
         self.player = Player()
         self.song_is_paused = False
+        self.current_song = None
+        self.current_song_duration: float = 0
+        self.current_progress = 0
 
     def compose(self):
         with Horizontal(id="main_box"):
             with Vertical(id="actions"):
                 yield Input(placeholder="Search here", classes="search_box")
-                yield Static("middle left", classes="cover_art")
+                with Horizontal(id="song_details"):
+                    with Vertical(id="current_song"):
+                        yield Static("hello",classes="current_song_cover_art")
+                        yield Static("hello",classes="current_song_metadata")
+                    with Vertical(id="preview_song"):
+                        yield Static()
+                        yield Static("hello",classes="preview_song_metadata")
                 with Horizontal(id="functions"):
                     yield ProgressBar(total=self.current_song_duration or None, show_eta=False,classes="progress_bar")
                     yield Label(f"Nothing is playing",classes="playback_status")
@@ -49,7 +56,20 @@ class PyTune(App):
         self.current_progress = 0
         bar = self.query_one(ProgressBar)
         bar.update(total=self.current_song_duration or None, progress=0)
+        self._update_details_pane(".current_song_metadata",self.current_song)
         self._refresh_transport_label()
+
+    def _update_details_pane(self,pane,song_details) -> None:
+        details_to_show = ['title','artists','views','duration','category']
+        if song_details:
+            metadata_block = self.query_one(pane,Static);
+            metadata = ""
+            for detail in details_to_show:
+                if not isinstance(detail,list):
+                    metadata += f"{detail.capitalize()} : {song_details.get(detail) if detail is not None else 'Unknown'}\n"
+                else:
+                    metadata += f"{detail.capitalize()} : {song_details.get(detail)[0].get('name') if detail is not None else 'Unknown'}\n"
+            metadata_block.update(metadata)
 
     def _sync_progress(self) -> None:
         if self.current_song_duration > 0 and not self.song_is_paused:
@@ -91,6 +111,11 @@ class PyTune(App):
             return
         self.player.volume(-1)
 
+    def on_option_list_option_highlighted(self, event: OptionList.OptionHighlighted) -> None:
+        if 0 <= event.option_index < len(self.current_results):
+            self._update_details_pane(".preview_song_metadata",self.current_results[event.option_index])
+
+
     def on_input_submitted(self, event: Input.Submitted) -> None:
         song_to_search = event.value.strip()
         if not song_to_search:
@@ -104,6 +129,7 @@ class PyTune(App):
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         if 0 <= event.option_index < len(self.current_results):
             song = self.current_results[event.option_index]
+            self.current_song = song
             video_id = song.get("videoId")
             self.current_song_duration = float(song.get("duration_seconds") or 0)
             if video_id:
@@ -116,8 +142,8 @@ class PyTune(App):
         self.call_from_thread(self.start_track)
 
     def _set_status(self, text: str) -> None:
-        art = self.query_one(".cover_art", Static)
-        art.update(text)
+        pass
+
 
     @work(thread=True, exclusive=True)
     def search_the_song(self, song_to_search: str) -> None:
