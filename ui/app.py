@@ -1,7 +1,7 @@
 from textual import work
 from textual.app import App
 from textual.containers import Horizontal, Vertical, VerticalScroll
-from textual.widgets import Input, OptionList, Static, ProgressBar, Label
+from textual.widgets import Input, OptionList, Static, ProgressBar, Label, Rule
 from textual.binding import Binding
 
 from core.player import Player
@@ -34,10 +34,16 @@ class PyTune(App):
                 yield Input(placeholder="Search here", classes="search_box")
                 with Horizontal(id="song_details"):
                     with Vertical(id="current_song"):
+                        yield Static("Current Song: ",classes="current_song_heading")
+                        yield Rule()
                         yield Static("hello",classes="current_song_cover_art")
+                        yield Rule()
                         yield Static("hello",classes="current_song_metadata")
                     with Vertical(id="preview_song"):
-                        yield Static()
+                        yield Static("Preview Song: ",classes="preview_song_heading")
+                        yield Rule()
+                        yield Static("hello",classes="preview_song_cover_art")
+                        yield Rule()
                         yield Static("hello",classes="preview_song_metadata")
                 with Horizontal(id="functions"):
                     yield ProgressBar(total=self.current_song_duration or None, show_eta=False,classes="progress_bar")
@@ -137,12 +143,9 @@ class PyTune(App):
 
     @work(thread=True, exclusive=True)
     def play_the_song(self, video_id: str) -> None:
-        self.call_from_thread(self._set_status, "Loading stream...")
+        self.call_from_thread(self._sync_progress)
         self.player.play_song(video_id)
         self.call_from_thread(self.start_track)
-
-    def _set_status(self, text: str) -> None:
-        pass
 
 
     @work(thread=True, exclusive=True)
