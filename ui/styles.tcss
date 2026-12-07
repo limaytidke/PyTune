@@ -60,3 +60,10 @@ Rule {
 Bar {
     width: 1fr;
 }
+
+OptionList {
+    & > .option-list--separator {
+        style
+        color: white;
+    }
+}

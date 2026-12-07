@@ -4,6 +4,7 @@ from textual import work
 from textual.app import App
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.widgets import Input, OptionList, Static, ProgressBar, Label, Rule
+from textual.widgets.option_list import Option
 from textual.binding import Binding
 
 from core.player import Player
@@ -184,8 +185,8 @@ class PyTune(MusicControls):
             title = song.get("title") or "Unknown Title"
             artists = song.get("artists") or [{"name": "Unknown"}]
             artist_name = artists[0].get("name") or "Unknown"
-            options.add_option(f"{index+1}. {title} [bold]by {artist_name}")
-            options.add_option("-------------------------------")
+            options.add_option(Option(f"{index+1}. {title} [bold]by {artist_name}"))
+            options.add_option(None)
 
 
 if __name__ == "__main__":
