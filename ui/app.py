@@ -84,15 +84,15 @@ class PyTune(MusicControls):
                     with Vertical(classes="current_song"):
                         yield Static("Current Song: ",id="current_song_heading")
                         yield Rule()
-                        yield Static("hello",id="current_song_cover_art")
-                        yield Rule()
                         yield Static("hello",id="current_song_metadata")
+                        yield Rule()
+                        yield Static("hello",id="current_song_cover_art")
                     with Vertical(classes="preview_song"):
                         yield Static("Preview Song: ",id="preview_song_heading")
                         yield Rule()
-                        yield Static("hello",id="preview_song_cover_art")
-                        yield Rule()
                         yield Static("hello",id="preview_song_metadata")
+                        yield Rule()
+                        yield Static("hello",id="preview_song_cover_art")
                 with Horizontal(classes="functions"):
                     yield ProgressBar(total=self.current_song_duration or None, show_eta=False,id="progress_bar")
                     yield Label(f"Nothing is playing",id="playback_status")
@@ -180,11 +180,12 @@ class PyTune(MusicControls):
         self.current_results = songs
         options = self.query_one("#playlist", OptionList)
         options.clear_options()
-        for song in songs:
+        for index,song in enumerate(songs):
             title = song.get("title") or "Unknown Title"
             artists = song.get("artists") or [{"name": "Unknown"}]
             artist_name = artists[0].get("name") or "Unknown"
-            options.add_option(f"Title: {title} | artists: {artist_name}")
+            options.add_option(f"{index+1}. {title} [bold]by {artist_name}")
+            options.add_option("-------------------------------")
 
 
 if __name__ == "__main__":
