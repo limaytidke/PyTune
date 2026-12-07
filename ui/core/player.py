@@ -28,6 +28,9 @@ class Player:
     def get_volume(self) -> int:
         return self.mpv.volume
 
+    def start_from_beggining(self) -> None:
+        self.mpv.time_pos = 0;
+
     @property
     def time_pos(self) -> float:
         return float(self.mpv.time_pos or 0.0)

@@ -1,46 +1,50 @@
-#main_box {
+.main_box {
     background: black;
 }
 
-#actions {
+.actions {
     height: 1fr;
     width: 3fr;
 }
 
-.search_box, #current_song, #preview_song, #functions, .keybinds{
+#search_box, .current_song, .preview_song, .functions, #keybinds{
     border: solid white;
 }
 
-.search_box, #functions, .keybinds{
+#search_box, .functions {
     height: auto;
     width: 100%;
 }
 
-.current_song_cover_art, .current_song_metadata, .preview_song_metadata, .preview_song_cover_art {
+#current_song_cover_art, #current_song_metadata, #preview_song_metadata, #preview_song_cover_art {
     width: 100%;
     height: 1fr;
 }
 
-.search_box:focus, .playlist:focus, #functions:focus { 
+#search_box:focus, #playlist:focus, .functions:focus { 
     border: solid green;
 }
 
-.current_song_metadata {
+#current_song_metadata {
     text-style: bold;
 }
 
-.search_box {
+#search_box {
     background: transparent;
 }
 
-.playlist {
+#playlist {
     height: 1fr;
     width: 1fr;
     background: transparent;
     border: solid white;
 }
 
-.progress_bar {
+#playback_status {
+    margin-left: 1;
+}
+
+#progress_bar {
     width: 85%
 }
 
@@ -48,12 +52,11 @@ Rule {
     color: white;
 }
 
-Label {
-    margin-left: 1;
+#keybinds {
+    align: center bottom;
+    width: 100%;
 }
 
 Bar {
     width: 1fr;
-    margin-right: 1;
-    margin-left: 1;
 }

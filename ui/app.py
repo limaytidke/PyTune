@@ -1,3 +1,5 @@
+from typing import override
+
 from textual import work
 from textual.app import App
 from textual.containers import Horizontal, Vertical, VerticalScroll
@@ -7,83 +9,28 @@ from textual.binding import Binding
 from core.player import Player
 from core.resolver import search_the_song
 
-class PyTune(App):
-    CSS_PATH = "styles.tcss"
-
+class MusicControls(App):
     BINDINGS = [
+        Binding("q", "quit", "Quit"),
         Binding("space", "toggle_player", "Pause", priority=False),
         Binding("left", "rewind_5_seconds", "Rewind 5s", priority=False),
         Binding("right", "forward_5_seconds", "Forward 5s", priority=False),
         Binding("up", "increase_volume", "Increases Volume by 1", priority=False),
         Binding("down", "decrease_volume", "Decreases Volume by 1", priority=False),
-        Binding("q", "quit", "Quit")
+        Binding("0", "start_from_beggining", "Starts the song again", priority=False)
     ]
 
-    def __init__(self, *args, **kwargs) -> None:
+    def __init__(self,*args,**kwargs) -> None:
         super().__init__(*args, **kwargs)
-        self.current_results: list[dict] = []
         self.player = Player()
         self.song_is_paused = False
         self.current_song = None
         self.current_song_duration: float = 0
         self.current_progress = 0
 
-    def compose(self):
-        with Horizontal(id="main_box"):
-            with Vertical(id="actions"):
-                yield Input(placeholder="Search here", classes="search_box")
-                with Horizontal(id="song_details"):
-                    with Vertical(id="current_song"):
-                        yield Static("Current Song: ",classes="current_song_heading")
-                        yield Rule()
-                        yield Static("hello",classes="current_song_cover_art")
-                        yield Rule()
-                        yield Static("hello",classes="current_song_metadata")
-                    with Vertical(id="preview_song"):
-                        yield Static("Preview Song: ",classes="preview_song_heading")
-                        yield Rule()
-                        yield Static("hello",classes="preview_song_cover_art")
-                        yield Rule()
-                        yield Static("hello",classes="preview_song_metadata")
-                with Horizontal(id="functions"):
-                    yield ProgressBar(total=self.current_song_duration or None, show_eta=False,classes="progress_bar")
-                    yield Label(f"Nothing is playing",classes="playback_status")
-
-            with Vertical():
-                with VerticalScroll():
-                    yield OptionList("None", classes="playlist", id="song_options")
-                yield Label(f"space -> pause\nleft,right(when progress is focused) -> seek +5,-5\nCtrl + q -> quit",classes="keybinds")
-
-    def on_mount(self) -> None:
-        self.set_interval(0.5, self._sync_progress)
-
-    def start_track(self) -> None:
-        self.song_is_paused = False
-        self.current_progress = 0
-        bar = self.query_one(ProgressBar)
-        bar.update(total=self.current_song_duration or None, progress=0)
-        self._update_details_pane(".current_song_metadata",self.current_song)
-        self._refresh_transport_label()
-
-    def _update_details_pane(self,pane,song_details) -> None:
-        details_to_show = ['title','artists','views','duration','category']
-        if song_details:
-            metadata_block = self.query_one(pane,Static);
-            metadata = ""
-            for detail in details_to_show:
-                if not isinstance(detail,list):
-                    metadata += f"{detail.capitalize()} : {song_details.get(detail) if detail is not None else 'Unknown'}\n"
-                else:
-                    metadata += f"{detail.capitalize()} : {song_details.get(detail)[0].get('name') if detail is not None else 'Unknown'}\n"
-            metadata_block.update(metadata)
-
-    def _sync_progress(self) -> None:
-        if self.current_song_duration > 0 and not self.song_is_paused:
-            bar = self.query_one(ProgressBar)
-            bar.update(progress=min(self.player.time_pos, self.current_song_duration))
 
     def _is_focused(self) -> bool:
-        return isinstance(self.focused,ProgressBar)
+        return False
 
     def action_toggle_player(self) -> None:
         if self._is_focused():
@@ -91,9 +38,11 @@ class PyTune(App):
         self.song_is_paused = self.player.toggle_player()
         self._refresh_transport_label()
 
+    def _sync_progress(self) -> None:
+        pass
+
     def _refresh_transport_label(self) -> None:
-        icon = "▶︎" if self.song_is_paused else "▐▐"
-        self.query_one(".playback_status", Label).update(f"◁ -5  {icon}  +5 ▷")
+        pass
 
     def action_rewind_5_seconds(self) -> None:
         if self._is_focused():
@@ -117,16 +66,90 @@ class PyTune(App):
             return
         self.player.volume(-1)
 
+
+class PyTune(MusicControls):
+    CSS_PATH = "styles.tcss"
+
+    keybinds = f"Tab -> switch focus\nspace -> pause\nleft,right(when progress is focused) -> seek +5,-5\nCtrl + q -> quit"
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.current_results: list[dict] = []
+
+    def compose(self):
+        with Horizontal(classes="main_box"):
+            with Vertical(classes="actions"):
+                yield Input(placeholder="Search here", id="search_box")
+                with Horizontal(classes="song_details"):
+                    with Vertical(classes="current_song"):
+                        yield Static("Current Song: ",id="current_song_heading")
+                        yield Rule()
+                        yield Static("hello",id="current_song_cover_art")
+                        yield Rule()
+                        yield Static("hello",id="current_song_metadata")
+                    with Vertical(classes="preview_song"):
+                        yield Static("Preview Song: ",id="preview_song_heading")
+                        yield Rule()
+                        yield Static("hello",id="preview_song_cover_art")
+                        yield Rule()
+                        yield Static("hello",id="preview_song_metadata")
+                with Horizontal(classes="functions"):
+                    yield ProgressBar(total=self.current_song_duration or None, show_eta=False,id="progress_bar")
+                    yield Label(f"Nothing is playing",id="playback_status")
+
+            with Vertical(classes="playlist_keybinds"):
+                with VerticalScroll():
+                    yield OptionList("None", id="playlist")
+                    yield Label(self.keybinds,id="keybinds")
+
+    def on_mount(self) -> None:
+        self.set_interval(0.5, self._sync_progress)
+
+    def start_track(self) -> None:
+        self.song_is_paused = False
+        self.current_progress = 0
+        bar = self.query_one(ProgressBar)
+        bar.update(total=self.current_song_duration or None, progress=0)
+        self._update_details_pane("#current_song_metadata",self.current_song)
+        self._refresh_transport_label()
+
+    def _update_details_pane(self,pane,song_details) -> None:
+        details_to_show = ['title','artists','views','duration','category']
+        if song_details:
+            metadata_block = self.query_one(pane,Static);
+            metadata = ""
+            for detail in details_to_show:
+                if not isinstance(detail,list):
+                    metadata += f"{detail.capitalize()} : {song_details.get(detail) if detail is not None else 'Unknown'}\n"
+                else:
+                    metadata += f"{detail.capitalize()} : {song_details.get(detail)[0].get('name') if detail is not None else 'Unknown'}\n"
+            metadata_block.update(metadata)
+    
+    @override
+    def _is_focused(self) -> bool:
+        return isinstance(self.focused,ProgressBar)
+
+    @override
+    def _sync_progress(self) -> None:
+        if self.current_song_duration > 0 and not self.song_is_paused:
+            bar = self.query_one(ProgressBar)
+            bar.update(progress=min(self.player.time_pos, self.current_song_duration))
+
+    @override
+    def _refresh_transport_label(self) -> None:
+        icon = "▶︎" if self.song_is_paused else "▐▐"
+        self.query_one("#playback_status", Label).update(f"◁ -5  {icon}  +5 ▷")
+
     def on_option_list_option_highlighted(self, event: OptionList.OptionHighlighted) -> None:
         if 0 <= event.option_index < len(self.current_results):
-            self._update_details_pane(".preview_song_metadata",self.current_results[event.option_index])
+            self._update_details_pane("#preview_song_metadata",self.current_results[event.option_index])
 
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         song_to_search = event.value.strip()
         if not song_to_search:
             return
-        option = self.query_one("#song_options", OptionList)
+        option = self.query_one("#playlist", OptionList)
         option.clear_options()
         option.add_option("Searching...")
         self.set_focus(option)
@@ -155,7 +178,7 @@ class PyTune(App):
 
     def show_search_results(self, songs: list[dict]) -> None:
         self.current_results = songs
-        options = self.query_one("#song_options", OptionList)
+        options = self.query_one("#playlist", OptionList)
         options.clear_options()
         for song in songs:
             title = song.get("title") or "Unknown Title"
