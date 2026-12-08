@@ -58,6 +58,7 @@ Rule {
 }
 
 Bar {
+    margin-left: 1;
     width: 1fr;
 }
 

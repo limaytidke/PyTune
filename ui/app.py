@@ -18,7 +18,7 @@ class MusicControls(App):
         Binding("right", "forward_5_seconds", "Forward 5s", priority=False),
         Binding("up", "increase_volume", "Increases Volume by 1", priority=False),
         Binding("down", "decrease_volume", "Decreases Volume by 1", priority=False),
-        Binding("0", "start_from_beggining", "Starts the song again", priority=False)
+        Binding("0", "start_from_beginning", "Starts the song again", priority=False)
     ]
 
     def __init__(self,*args,**kwargs) -> None:
@@ -66,6 +66,9 @@ class MusicControls(App):
         if self._is_focused():
             return
         self.player.volume(-1)
+
+    def action_start_from_beginning(self) -> None:
+        self.player.start_from_beginning()
 
 
 class PyTune(MusicControls):
