@@ -20,5 +20,6 @@ if __name__ == "__main__":
     song = input().strip()
     song = search_the_song(song)[0]
     re = str(song.get("videoId"))
-    for song in make_playlist(re).get('tracks'):
+    for song in make_playlist(re):
         print(song.get('title') + "|" + song.get('videoId'))
+        print(song.get('length'))

@@ -44,7 +44,10 @@ class MusicControls(App):
 
     def _refresh_transport_label(self) -> None:
         pass
-
+    
+    def _song_ended(self) -> bool:
+        return int(self.current_song_duration - self.current_song_progress) in [0,1]
+       
     def action_rewind_5_seconds(self) -> None:
         if self._is_focused():
             return
@@ -137,10 +140,12 @@ class PyTune(MusicControls):
 
     @override
     def _sync_progress(self) -> None:
-        if self.current_song_duration == self.current_song_progress:
+        if self._song_ended():
+            self.query_one('#current_song_cover_art',Static).update("Song_complte")
             self.control_playing_sequence(song_complete=True);
 
         if self.current_song_duration > 0 and not self.song_is_paused:
+            self.query_one('#current_song_cover_art',Static).update("Song_NOT_complte")
             bar = self.query_one(ProgressBar)
             self.current_song_progress = min(self.player.time_pos, self.current_song_duration)
             bar.update(progress=self.current_song_progress)
@@ -158,13 +163,11 @@ class PyTune(MusicControls):
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
         if 0 <= event.option_index < len(self.current_results):
             song = self.current_results[event.option_index]
-            self.current_song = song
             video_id = song.get("videoId")
-            self.current_song_duration = float(song.get("duration_seconds") or 0)
             if video_id:
                 self.queue = make_playlist(video_id)
-                self.control_playing_sequence(song_complete=False)
                 self.current_song_number = 0
+                self.control_playing_sequence(song_complete=False)
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         song_to_search = event.value.strip()
@@ -180,8 +183,23 @@ class PyTune(MusicControls):
         if len(self.queue) == 0:
             return
         if song_complete and self.current_song_number < len(self.queue) - 1:
+            self.query_one('#current_song_cover_art',Static).update("Song_complte")
             self.current_song_number += 1
-        self.play_the_song(self.queue[self.current_song_number].get('videoId'))
+            self.current_song_progress = 0
+        current_song = self.queue[self.current_song_number]
+        self.current_song = current_song
+        self.current_song_duration = self.convert_time_to_duration_seconds(current_song.get('length'))
+        self.play_the_song(current_song.get('videoId'))
+
+    def convert_time_to_duration_seconds(self,time:str) -> int:
+        time_length = time.count(':')
+        if time_length == 0:
+            return int(time_length)
+        if time_length == 1:
+            m,s = map(int,time.split(':'))
+            return 60 * m + s
+        h,m,s = map(int,time.split(':'))
+        return 3600 * h + 60 * m + s
 
     @work(thread=True, exclusive=True)
     def play_the_song(self, video_id: str) -> None:

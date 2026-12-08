@@ -25,10 +25,6 @@
     border: solid green;
 }
 
-#current_song_metadata {
-    text-style: bold;
-}
-
 #search_box {
     background: transparent;
 }
