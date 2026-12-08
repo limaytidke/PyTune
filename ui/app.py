@@ -8,7 +8,7 @@ from textual.widgets.option_list import Option
 from textual.binding import Binding
 
 from core.player import Player
-from core.resolver import search_the_song
+from core.resolver import search_the_song,make_playlist
 
 class MusicControls(App):
     BINDINGS = [
@@ -27,7 +27,7 @@ class MusicControls(App):
         self.song_is_paused = False
         self.current_song = None
         self.current_song_duration: float = 0
-        self.current_progress = 0
+        self.current_song_progress = 0
 
 
     def _is_focused(self) -> bool:
@@ -79,6 +79,8 @@ class PyTune(MusicControls):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self.current_results: list[dict] = []
+        self.queue = []
+        self.current_song_number = 0
 
     def compose(self):
         with Horizontal(classes="main_box"):
@@ -111,7 +113,7 @@ class PyTune(MusicControls):
 
     def start_track(self) -> None:
         self.song_is_paused = False
-        self.current_progress = 0
+        self.current_song_progress = 0
         bar = self.query_one(ProgressBar)
         bar.update(total=self.current_song_duration or None, progress=0)
         self._update_details_pane("#current_song_metadata",self.current_song)
@@ -135,9 +137,13 @@ class PyTune(MusicControls):
 
     @override
     def _sync_progress(self) -> None:
+        if self.current_song_duration == self.current_song_progress:
+            self.control_playing_sequence(song_complete=True);
+
         if self.current_song_duration > 0 and not self.song_is_paused:
             bar = self.query_one(ProgressBar)
-            bar.update(progress=min(self.player.time_pos, self.current_song_duration))
+            self.current_song_progress = min(self.player.time_pos, self.current_song_duration)
+            bar.update(progress=self.current_song_progress)
 
     @override
     def _refresh_transport_label(self) -> None:
@@ -149,6 +155,17 @@ class PyTune(MusicControls):
             self._update_details_pane("#preview_song_metadata",self.current_results[event.option_index])
 
 
+    def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
+        if 0 <= event.option_index < len(self.current_results):
+            song = self.current_results[event.option_index]
+            self.current_song = song
+            video_id = song.get("videoId")
+            self.current_song_duration = float(song.get("duration_seconds") or 0)
+            if video_id:
+                self.queue = make_playlist(video_id)
+                self.control_playing_sequence(song_complete=False)
+                self.current_song_number = 0
+
     def on_input_submitted(self, event: Input.Submitted) -> None:
         song_to_search = event.value.strip()
         if not song_to_search:
@@ -159,14 +176,12 @@ class PyTune(MusicControls):
         self.set_focus(option)
         self.search_the_song(song_to_search)
 
-    def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
-        if 0 <= event.option_index < len(self.current_results):
-            song = self.current_results[event.option_index]
-            self.current_song = song
-            video_id = song.get("videoId")
-            self.current_song_duration = float(song.get("duration_seconds") or 0)
-            if video_id:
-                self.play_the_song(video_id)
+    def control_playing_sequence(self,song_complete):
+        if len(self.queue) == 0:
+            return
+        if song_complete and self.current_song_number < len(self.queue) - 1:
+            self.current_song_number += 1
+        self.play_the_song(self.queue[self.current_song_number].get('videoId'))
 
     @work(thread=True, exclusive=True)
     def play_the_song(self, video_id: str) -> None:
