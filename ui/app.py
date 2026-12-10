@@ -49,7 +49,7 @@ class MusicControls(App):
         pass
     
     def _song_ended(self) -> bool:
-        return int(self.current_song_duration - self.current_song_progress) in [0,1]
+        return int(self.current_song_duration - self.current_song_progress) in [1]
        
     def action_rewind_5_seconds(self) -> None:
         if self._is_focused():
