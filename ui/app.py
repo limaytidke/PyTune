@@ -100,8 +100,9 @@ class PyTune(MusicControls):
                 yield Input(placeholder="Search here", id="search_box")
                 with Horizontal(classes="song_details"):
                     with Vertical(classes="current_playlist"):
+                        yield Static("Current Playlist: ")
                         yield Rule()
-                        yield Static("hello",id="current_song_cover_art")
+                        yield OptionList("Nothing is playing yet", id="currently_playing")
                     with Vertical():
                         with Vertical(classes="preview_song"):
                             yield Static("Preview Song: ",id="preview_song_heading")
@@ -150,11 +151,9 @@ class PyTune(MusicControls):
     @override
     def _sync_progress(self) -> None:
         if self._song_ended():
-            self.query_one('#current_song_cover_art',Static).update("Song_complte")
             self.control_playing_sequence(song_complete=True);
 
         if self.current_song_duration > 0 and not self.song_is_paused:
-            self.query_one('#current_song_cover_art',Static).update("Song_NOT_complte")
             bar = self.query_one(ProgressBar)
             self.current_song_progress = min(self.player.time_pos, self.current_song_duration)
             bar.update(progress=self.current_song_progress)
@@ -184,7 +183,7 @@ class PyTune(MusicControls):
             song = self.current_results[event.option_index]
             video_id = song.get("videoId")
             if video_id:
-                self.queue = make_playlist(video_id)
+                self.update_playlist(video_id)
                 self.current_song_number = 0
                 self.control_playing_sequence(song_complete=False)
 
@@ -192,22 +191,26 @@ class PyTune(MusicControls):
         song_to_search = event.value.strip()
         if not song_to_search:
             return
-        option = self.query_one("#playlist", OptionList)
+        option = self.query_one("#search_results", OptionList)
         option.clear_options()
         option.add_option("Searching...")
         self.set_focus(option)
         self.search_the_song(song_to_search)
 
+    def update_playlist(self,video_id) -> None:
+        self.queue = make_playlist(video_id)
+        self.show_search_results("#currently_playing", self.queue)
+
     def control_playing_sequence(self,song_complete):
         if len(self.queue) == 0:
             return
         if song_complete and self.current_song_number < len(self.queue) - 1:
-            self.query_one('#current_song_cover_art',Static).update("Song_complte")
             self.current_song_number += 1
             self.current_song_progress = 0
         current_song = self.queue[self.current_song_number]
         self.current_song = current_song
         self.current_song_duration = self.convert_time_to_duration_seconds(current_song.get('length'))
+        self.query_one("#currently_playing",OptionList).highlighted = self.current_song_number
         self.play_the_song(current_song.get('videoId'))
 
     def convert_time_to_duration_seconds(self,time:str) -> int:
@@ -230,11 +233,11 @@ class PyTune(MusicControls):
     @work(thread=True, exclusive=True)
     def search_the_song(self, song_to_search: str) -> None:
         songs = search_the_song(song_to_search)
-        self.call_from_thread(self.show_search_results, songs)
+        self.call_from_thread(self.show_search_results, "#search_results" ,songs)
 
-    def show_search_results(self, songs: list[dict]) -> None:
+    def show_search_results(self, pane, songs: list[dict]) -> None:
         self.current_results = songs
-        options = self.query_one("#playlist", OptionList)
+        options = self.query_one(pane, OptionList)
         options.clear_options()
         for index,song in enumerate(songs):
             title = song.get("title") or "Unknown Title"

@@ -11,6 +11,12 @@
     border: solid white;
 }
 
+.current_playlist {
+    &:focus, &:focus-within {
+        border: solid green;
+    }
+}
+
 #search_box, .functions {
     height: auto;
     width: 100%;
@@ -29,10 +35,17 @@
     background: transparent;
 }
 
+OptionList {
+    background: transparent;
+}
+
+#currently_playing {
+    border: hidden;
+}
+
 #search_results {
     height: 1fr;
     width: 1fr;
-    background: transparent;
     border: solid white;
 }
 
