@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/96007ec1-7c57-4d4e-aebd-27734b139d9d
+
 # PyTune
 
 PyTune is a terminal-based made in python music player. It is a really simple music player with basic functions. It is made entirely in python using the Textual library for the UI.
@@ -45,4 +49,5 @@ python ui/app.py
 
 ### Video example
 
-![video example](examples/vid1.mp4)
+
+https://github.com/user-attachments/assets/a25e1ca0-4500-48d9-b6b1-ec5ba58669cd
