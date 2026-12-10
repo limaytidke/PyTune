@@ -249,6 +249,7 @@ class PyTune(MusicControls):
             artist_name = artists[0].get("name") or "Unknown"
             options.add_option(Option(f"{index+1}. {title} [bold]by {artist_name}"))
             options.add_option(None)
+        options.highlighted = 0
 
 
 if __name__ == "__main__":
