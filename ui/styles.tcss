@@ -36,6 +36,7 @@
 }
 
 OptionList {
+    scrollbar-visibility: hidden;
     background: transparent;
 }
 

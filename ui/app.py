@@ -179,13 +179,11 @@ class PyTune(MusicControls):
 
 
     def on_option_list_option_selected(self, event: OptionList.OptionSelected) -> None:
-        if 0 <= event.option_index < len(self.current_results):
-            song = self.current_results[event.option_index]
-            video_id = song.get("videoId")
-            if video_id:
-                self.update_playlist(video_id)
-                self.current_song_number = 0
-                self.control_playing_sequence(song_complete=False)
+        if event.option_list.id == "search_results":
+            self.update_playlist(event)
+        if event.option_list.id == "currently_playing":
+            self.current_song_number = event.option_index
+            self.control_playing_sequence(song_complete=False)
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         song_to_search = event.value.strip()
@@ -197,9 +195,15 @@ class PyTune(MusicControls):
         self.set_focus(option)
         self.search_the_song(song_to_search)
 
-    def update_playlist(self,video_id) -> None:
-        self.queue = make_playlist(video_id)
-        self.show_search_results("#currently_playing", self.queue)
+    def update_playlist(self, event) -> None:
+        if 0 <= event.option_index < len(self.current_results):
+            song = self.current_results[event.option_index]
+            video_id = song.get("videoId")
+            if video_id:
+                self.queue = make_playlist(video_id)
+                self.show_search_results("#currently_playing", self.queue)
+                self.current_song_number = 0
+                self.control_playing_sequence(song_complete=False)
 
     def control_playing_sequence(self,song_complete):
         if len(self.queue) == 0:
