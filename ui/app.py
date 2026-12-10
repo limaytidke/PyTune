@@ -14,11 +14,14 @@ class MusicControls(App):
     BINDINGS = [
         Binding("q", "quit", "Quit"),
         Binding("space", "toggle_player", "Pause", priority=False),
+        Binding("p", "toggle_player", "Pause", priority=False),
         Binding("left", "rewind_5_seconds", "Rewind 5s", priority=False),
         Binding("right", "forward_5_seconds", "Forward 5s", priority=False),
         Binding("up", "increase_volume", "Increases Volume by 1", priority=False),
         Binding("down", "decrease_volume", "Decreases Volume by 1", priority=False),
-        Binding("0", "start_from_beginning", "Starts the song again", priority=False)
+        Binding("0", "start_from_beginning", "Starts the song again", priority=False),
+        Binding("n", "play_next_song", "Plays the next Song", priority=False),
+        Binding("b", "play_previous_song", "Plays the previous Song", priority=False),
     ]
 
     def __init__(self,*args,**kwargs) -> None:
@@ -70,6 +73,12 @@ class MusicControls(App):
             return
         self.player.volume(-1)
 
+    def action_play_next_song(self) -> None:
+        pass
+
+    def action_play_previous_song(self) -> None:
+        pass
+
     def action_start_from_beginning(self) -> None:
         self.player.start_from_beginning()
 
@@ -90,25 +99,25 @@ class PyTune(MusicControls):
             with Vertical(classes="actions"):
                 yield Input(placeholder="Search here", id="search_box")
                 with Horizontal(classes="song_details"):
-                    with Vertical(classes="current_song"):
-                        yield Static("Current Song: ",id="current_song_heading")
-                        yield Rule()
-                        yield Static("hello",id="current_song_metadata")
+                    with Vertical(classes="current_playlist"):
                         yield Rule()
                         yield Static("hello",id="current_song_cover_art")
-                    with Vertical(classes="preview_song"):
-                        yield Static("Preview Song: ",id="preview_song_heading")
-                        yield Rule()
-                        yield Static("hello",id="preview_song_metadata")
-                        yield Rule()
-                        yield Static("hello",id="preview_song_cover_art")
+                    with Vertical():
+                        with Vertical(classes="preview_song"):
+                            yield Static("Preview Song: ",id="preview_song_heading")
+                            yield Rule()
+                            yield Static("hello",id="preview_song_metadata")
+                        with Vertical(classes="current_song"):
+                            yield Static("Current Song: ",id="current_song_heading")
+                            yield Rule()
+                            yield Static("hello",id="current_song_metadata")
                 with Horizontal(classes="functions"):
                     yield ProgressBar(total=self.current_song_duration or None, show_eta=False,id="progress_bar")
                     yield Label(f"Nothing is playing",id="playback_status")
 
             with Vertical(classes="playlist_keybinds"):
                 with VerticalScroll():
-                    yield OptionList("None", id="playlist")
+                    yield OptionList("None", id="search_results")
                     yield Label(self.keybinds,id="keybinds")
 
     def on_mount(self) -> None:
@@ -154,6 +163,16 @@ class PyTune(MusicControls):
     def _refresh_transport_label(self) -> None:
         icon = "▶︎" if self.song_is_paused else "▐▐"
         self.query_one("#playback_status", Label).update(f"◁ -5  {icon}  +5 ▷")
+
+    @override
+    def action_play_next_song(self) -> None:
+        self.control_playing_sequence(song_complete=True)
+
+    @override
+    def action_play_previous_song(self) -> None:
+        if self.current_song_number > 0:
+            self.current_song_number -= 1
+        self.control_playing_sequence(song_complete=False)
 
     def on_option_list_option_highlighted(self, event: OptionList.OptionHighlighted) -> None:
         if 0 <= event.option_index < len(self.current_results):
